@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../context/AuthContext'
 import PetDisplay from '../../components/PetDisplay'
+import NutFactOfDay from '../../components/NutFactOfDay'
 
 type Activity = Record<string, number>
+
 type Leader = {
   id: string
   username: string | null
@@ -50,7 +52,9 @@ function readActivity(userId: string): Activity {
     return Object.fromEntries(
       Object.entries(parsed).filter(
         ([, value]) =>
-          typeof value === 'number' && Number.isFinite(value) && value > 0,
+          typeof value === 'number' &&
+          Number.isFinite(value) &&
+          value > 0,
       ),
     ) as Activity
   } catch {
@@ -69,7 +73,8 @@ export default function Dashboard() {
   const [logging, setLogging] = useState(false)
   const [message, setMessage] = useState('')
 
-  // Initialize dates after the component mounts to avoid prerender warnings.
+  // Set dates after mounting so Next.js doesn't evaluate the current time
+  // while prerendering this client component.
   const [currentDate, setCurrentDate] = useState<Date | null>(null)
   const [month, setMonth] = useState<Date | null>(null)
   const [selectedDate, setSelectedDate] = useState('')
@@ -120,7 +125,9 @@ export default function Dashboard() {
 
       if (profileResult.status === 'rejected') {
         setMessage(
-          `Couldn't load your profile: ${profileResult.reason?.message || 'Unknown error'}`,
+          `Couldn't load your profile: ${
+            profileResult.reason?.message || 'Unknown error'
+          }`,
         )
       } else if (!profileResult.value) {
         setMessage('No profile was found for this account.')
@@ -145,6 +152,7 @@ export default function Dashboard() {
   }, [session, authLoading, router, fetchProfile])
 
   const today = currentDate ? getDateKey(currentDate) : ''
+
   const monthPrefix = month
     ? `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
     : ''
@@ -241,7 +249,13 @@ export default function Dashboard() {
     )
   }
 
-  if (authLoading || loading || !month || !currentDate || !selectedDate) {
+  if (
+    authLoading ||
+    loading ||
+    !month ||
+    !currentDate ||
+    !selectedDate
+  ) {
     return (
       <main style={pageStyle}>
         <p>Loading your dashboard…</p>
@@ -269,13 +283,14 @@ export default function Dashboard() {
   }
 
   const total = Number(profile.total_count || 0)
+
   const daysInMonth = new Date(
     month.getFullYear(),
     month.getMonth() + 1,
     0,
   ).getDate()
 
-  // Calendar starts on Monday.
+  // The calendar starts on Monday.
   const firstDayOffset =
     (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 6) % 7
 
@@ -290,15 +305,33 @@ export default function Dashboard() {
   })
 
   const nextMilestone =
-    total >= 1200 ? 1200 : Math.min(1200, (Math.floor(total / 100) + 1) * 100)
+    total >= 1200
+      ? 1200
+      : Math.min(1200, (Math.floor(total / 100) + 1) * 100)
 
   const progress = total >= 1200 ? 100 : total % 100
 
   const stats = [
-    { label: 'ALL-TIME TOTAL', value: total.toLocaleString(), note: 'Lifetime score' },
-    { label: 'TODAY', value: String(activity[today] || 0), note: 'This browser' },
-    { label: 'LAST 7 DAYS', value: String(weekTotal), note: 'Local activity' },
-    { label: 'THIS MONTH', value: String(monthTotal), note: 'Local activity' },
+    {
+      label: 'ALL-TIME TOTAL',
+      value: total.toLocaleString(),
+      note: 'Lifetime score',
+    },
+    {
+      label: 'TODAY',
+      value: String(activity[today] || 0),
+      note: 'This browser',
+    },
+    {
+      label: 'LAST 7 DAYS',
+      value: String(weekTotal),
+      note: 'Local activity',
+    },
+    {
+      label: 'THIS MONTH',
+      value: String(monthTotal),
+      note: 'Local activity',
+    },
     {
       label: 'LOCAL STREAK',
       value: `${localStreak} day${localStreak === 1 ? '' : 's'}`,
@@ -344,6 +377,7 @@ export default function Dashboard() {
             >
               Your daily side quest
             </p>
+
             <h1 style={{ fontSize: 36, margin: 0 }}>
               Hey, {profile.username || 'Nut friend'}.
             </h1>
@@ -365,11 +399,17 @@ export default function Dashboard() {
           }}
         >
           <div>
-            <p style={{ ...mutedStyle, letterSpacing: 1 }}>TODAY'S MISSION</p>
+            <p style={{ ...mutedStyle, letterSpacing: 1 }}>
+              TODAY'S MISSION
+            </p>
+
             <h2 style={{ fontSize: 28, margin: '8px 0' }}>
               Keep the streak alive.
             </h2>
-            <p style={mutedStyle}>One tiny tap. One mighty evolution.</p>
+
+            <p style={mutedStyle}>
+              One tiny tap. One mighty evolution.
+            </p>
 
             <button
               onClick={logOne}
@@ -387,6 +427,8 @@ export default function Dashboard() {
             >
               {logging ? 'Logging…' : '＋ Log one'}
             </button>
+
+            <NutFactOfDay />
           </div>
 
           <div style={{ minWidth: 0 }}>
@@ -404,11 +446,21 @@ export default function Dashboard() {
         >
           {stats.map(stat => (
             <article key={stat.label} style={cardStyle}>
-              <p style={{ ...mutedStyle, margin: '0 0 10px', letterSpacing: 1 }}>
+              <p
+                style={{
+                  ...mutedStyle,
+                  margin: '0 0 10px',
+                  letterSpacing: 1,
+                }}
+              >
                 {stat.label}
               </p>
+
               <strong style={{ fontSize: 25 }}>{stat.value}</strong>
-              <p style={{ ...mutedStyle, marginBottom: 0 }}>{stat.note}</p>
+
+              <p style={{ ...mutedStyle, marginBottom: 0 }}>
+                {stat.note}
+              </p>
             </article>
           ))}
         </section>
@@ -431,9 +483,16 @@ export default function Dashboard() {
               }}
             >
               <div>
-                <p style={{ ...mutedStyle, margin: '0 0 5px', letterSpacing: 1 }}>
+                <p
+                  style={{
+                    ...mutedStyle,
+                    margin: '0 0 5px',
+                    letterSpacing: 1,
+                  }}
+                >
                   NUT ACTIVITY
                 </p>
+
                 <h2 style={{ margin: 0 }}>{monthName}</h2>
               </div>
 
@@ -453,6 +512,7 @@ export default function Dashboard() {
                 >
                   ←
                 </button>
+
                 <button
                   aria-label="Next month"
                   onClick={() => changeMonth(1)}
@@ -493,7 +553,9 @@ export default function Dashboard() {
               ))}
 
               {calendarDays.map((day, index) => {
-                if (!day) return <div key={`empty-${index}`} />
+                if (!day) {
+                  return <div key={`empty-${index}`} />
+                }
 
                 const date = getDateKey(
                   new Date(month.getFullYear(), month.getMonth(), day),
@@ -509,7 +571,9 @@ export default function Dashboard() {
                     style={{
                       minHeight: 58,
                       padding: 4,
-                      border: selected ? '2px solid #111' : '1px solid #ddd',
+                      border: selected
+                        ? '2px solid #111'
+                        : '1px solid #ddd',
                       borderRadius: 11,
                       color: count ? '#fff' : '#111',
                       background: count ? '#111' : '#fff',
@@ -530,8 +594,10 @@ export default function Dashboard() {
 
             <p style={mutedStyle}>
               Selected {selectedDate}:{' '}
-              <strong>{activity[selectedDate] || 0}</strong> logged on this browser.
+              <strong>{activity[selectedDate] || 0}</strong> logged on this
+              browser.
             </p>
+
             <p style={mutedStyle}>
               Monthly total: <strong>{monthTotal}</strong>
             </p>
@@ -539,15 +605,26 @@ export default function Dashboard() {
 
           <div style={{ display: 'grid', gap: 16 }}>
             <article style={cardStyle}>
-              <p style={{ ...mutedStyle, marginTop: 0, letterSpacing: 1 }}>
+              <p
+                style={{
+                  ...mutedStyle,
+                  marginTop: 0,
+                  letterSpacing: 1,
+                }}
+              >
                 NEXT EVOLUTION
               </p>
+
               <h2 style={{ margin: '4px 0' }}>
                 {total >= 1200
                   ? 'Maximum evolution!'
                   : `${nextMilestone - total} to go`}
               </h2>
-              <p style={mutedStyle}>Next milestone: {nextMilestone}</p>
+
+              <p style={mutedStyle}>
+                Next milestone: {nextMilestone}
+              </p>
+
               <div
                 style={{
                   height: 12,
@@ -567,9 +644,16 @@ export default function Dashboard() {
             </article>
 
             <article style={cardStyle}>
-              <p style={{ ...mutedStyle, marginTop: 0, letterSpacing: 1 }}>
+              <p
+                style={{
+                  ...mutedStyle,
+                  marginTop: 0,
+                  letterSpacing: 1,
+                }}
+              >
                 BADGE SHELF
               </p>
+
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {badges.map(badge => (
                   <span
@@ -592,11 +676,17 @@ export default function Dashboard() {
             </article>
 
             <article style={cardStyle}>
-              <p style={{ ...mutedStyle, marginTop: 0, letterSpacing: 1 }}>
+              <p
+                style={{
+                  ...mutedStyle,
+                  marginTop: 0,
+                  letterSpacing: 1,
+                }}
+              >
                 COMMUNITY TOP 5
               </p>
 
-              {leaders.length ? (
+              {leaders.length > 0 ? (
                 leaders.map((leader, index) => (
                   <div
                     key={leader.id}
@@ -606,20 +696,25 @@ export default function Dashboard() {
                       gap: 12,
                       padding: '9px 0',
                       borderBottom:
-                        index === leaders.length - 1 ? 0 : '1px solid #eee',
+                        index === leaders.length - 1
+                          ? 0
+                          : '1px solid #eee',
                     }}
                   >
                     <span>
                       <strong>{index + 1}.</strong>{' '}
                       {leader.username || 'Anonymous'}
                     </span>
+
                     <strong>
                       {Number(leader.total_count || 0).toLocaleString()}
                     </strong>
                   </div>
                 ))
               ) : (
-                <p style={mutedStyle}>Leaderboard data isn’t available yet.</p>
+                <p style={mutedStyle}>
+                  Leaderboard data isn’t available yet.
+                </p>
               )}
 
               <a
@@ -636,9 +731,16 @@ export default function Dashboard() {
             </article>
 
             <article style={cardStyle}>
-              <p style={{ ...mutedStyle, marginTop: 0, letterSpacing: 1 }}>
+              <p
+                style={{
+                  ...mutedStyle,
+                  marginTop: 0,
+                  letterSpacing: 1,
+                }}
+              >
                 FUN FACT
               </p>
+
               <p style={{ fontSize: 17, marginBottom: 0 }}>
                 {weekTotal
                   ? `You logged ${weekTotal} this week. Nice work!`
@@ -648,14 +750,23 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <p style={{ ...mutedStyle, textAlign: 'center', marginTop: 20 }}>
+        <p
+          style={{
+            ...mutedStyle,
+            textAlign: 'center',
+            marginTop: 20,
+          }}
+        >
           Calendar, weekly stats, personal best, and streak are saved only in
           this browser for testing. Lifetime total and usernames come from
           Supabase.
         </p>
 
         {message && (
-          <p role="status" style={{ textAlign: 'center', fontWeight: 700 }}>
+          <p
+            role="status"
+            style={{ textAlign: 'center', fontWeight: 700 }}
+          >
             {message}
           </p>
         )}
